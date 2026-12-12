@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Beat The Scroll</string>
+    <string name="brand_title">BEAT THE SCROLL</string>
+    <string name="brand_subtitle">Break the digital urge. Reclaim your study time.</string>
+    <string name="location_rationale">Enable location to sort Abbottabad study spots by Haversine distance.</string>
+</resources>
