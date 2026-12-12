@@ -202,7 +202,11 @@ fun SuggestedSpotBannerCard(
                     mono = true,
                 )
                 MetricPill(
-                    text = String.format(Locale.US, "%.1f ★ (%d)", place.rating, place.reviewCount),
+                    text = if (place.rating > 0.0) {
+                        String.format(Locale.US, "%.1f ★ (%d)", place.rating, place.reviewCount)
+                    } else {
+                        "Community Spot"
+                    },
                     containerColor = extendedColors.amberContainer,
                     contentColor = extendedColors.onAmberContainer,
                     mono = true,
@@ -413,7 +417,11 @@ fun StudyPlaceCard(
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
-                            text = String.format(Locale.US, "%.1f (%d)", place.rating, place.reviewCount),
+                            text = if (place.rating > 0.0) {
+                                String.format(Locale.US, "%.1f (%d)", place.rating, place.reviewCount)
+                            } else {
+                                "Unrated"
+                            },
                             fontFamily = ChivoMonoFontFamily,
                             style = MaterialTheme.typography.labelMedium,
                             color = extendedColors.amber,

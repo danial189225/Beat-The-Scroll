@@ -85,7 +85,7 @@ fun PlaceDetailsFavouritesScreen(
     onBackToPlaces: () -> Unit,
     onSelectPlaceFromFavs: (StudyPlace, Double) -> Unit,
     onToggleFavourite: (StudyPlace, Double) -> Unit,
-    onSubmitReview: (String, Int, String, () -> Unit) -> Unit,
+    onSubmitReview: (String, Int, String, () -> Unit, (String) -> Unit) -> Unit,
     onDeleteReview: (String, String) -> Unit,
     onSetActiveStudySpot: (StudyPlace) -> Unit,
     onOpenReviewManagement: () -> Unit,
@@ -268,10 +268,19 @@ fun PlaceDetailsFavouritesScreen(
                                     } else {
                                         reviewError = null
                                         submitting = true
-                                        onSubmitReview(selectedPlace.id, selectedStars, trimmed) {
-                                            submitting = false
-                                            reviewText = ""
-                                        }
+                                        onSubmitReview(
+                                            selectedPlace.id,
+                                            selectedStars,
+                                            trimmed,
+                                            {
+                                                submitting = false
+                                                reviewText = ""
+                                            },
+                                            { err ->
+                                                submitting = false
+                                                reviewError = err
+                                            },
+                                        )
                                     }
                                 },
                             )
@@ -315,10 +324,19 @@ fun PlaceDetailsFavouritesScreen(
                             } else {
                                 reviewError = null
                                 submitting = true
-                                onSubmitReview(selectedPlace.id, selectedStars, trimmed) {
-                                    submitting = false
-                                    reviewText = ""
-                                }
+                                onSubmitReview(
+                                    selectedPlace.id,
+                                    selectedStars,
+                                    trimmed,
+                                    {
+                                        submitting = false
+                                        reviewText = ""
+                                    },
+                                    { err ->
+                                        submitting = false
+                                        reviewError = err
+                                    },
+                                )
                             }
                         },
                     )
@@ -608,14 +626,14 @@ private fun PlaceSummaryCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        text = String.format(Locale.US, "%.1f", place.rating),
+                        text = if (place.rating > 0.0) String.format(Locale.US, "%.1f", place.rating) else "—",
                         fontFamily = ChivoMonoFontFamily,
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
                         text = if (reviewCountExtra == 0) {
-                            "(No user reviews yet)"
+                            "(No student reviews yet)"
                         } else {
                             "($reviewCountExtra student review${if (reviewCountExtra == 1) "" else "s"})"
                         },

@@ -1,7 +1,23 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.services)
+}
+
+val localEnvProps = Properties().apply {
+    val envFile = rootProject.file(".env")
+    if (envFile.exists()) {
+        envFile.inputStream().use { load(it) }
+    }
+}
+
+fun configString(key: String, defaultValue: String = ""): String {
+    val raw = localEnvProps.getProperty(key)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: System.getenv(key)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: defaultValue
+    return raw.replace("\\", "\\\\").replace("\"", "\\\"")
 }
 
 android {
@@ -14,6 +30,22 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+
+        buildConfigField(
+            "String",
+            "PLACES_API_KEY",
+            "\"${configString("PLACES_API_KEY")}\"",
+        )
+        buildConfigField(
+            "String",
+            "PLACES_API_PRIMARY_URL",
+            "\"${configString("PLACES_API_PRIMARY_URL", "https://overpass-api.de/api/interpreter")}\"",
+        )
+        buildConfigField(
+            "String",
+            "PLACES_API_FALLBACK_URL",
+            "\"${configString("PLACES_API_FALLBACK_URL", "https://overpass.kumi.systems/api/interpreter")}\"",
+        )
     }
 
     signingConfigs {
@@ -46,6 +78,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -71,4 +104,5 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)
+    testImplementation(libs.junit)
 }

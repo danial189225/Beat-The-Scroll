@@ -1,6 +1,7 @@
 package com.example.data
 
 import android.util.Log
+import com.example.BuildConfig
 import com.example.R
 import com.example.model.PlaceCategory
 import com.example.model.PlacesSource
@@ -12,13 +13,13 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
+import java.io.IOException
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
-import kotlin.math.abs
 
 data class PlacesFetchResult(
     val places: List<StudyPlace>,
@@ -27,12 +28,19 @@ data class PlacesFetchResult(
 )
 
 /**
- * Queries OpenStreetMap Overpass Places API around the user's coordinates for
- * libraries, study centres / co-working / campus halls, and study cafés.
- * Automatically blends or falls back to cached Islamabad study spots on error,
+ * Queries Google Places API (when configured via BuildConfig.PLACES_API_KEY)
+ * or OpenStreetMap Overpass API endpoints (configured via BuildConfig) around
+ * the user's coordinates for libraries, study centres, and study cafés.
+ * Automatically blends or falls back to curated Abbottabad spots on error,
  * rate-limit, offline state, or sparse local coverage.
  */
-class PlacesApiService {
+class PlacesApiService(
+    private val placesApiKey: String = BuildConfig.PLACES_API_KEY,
+    private val overpassEndpoints: List<String> = listOf(
+        BuildConfig.PLACES_API_PRIMARY_URL,
+        BuildConfig.PLACES_API_FALLBACK_URL,
+    ).filter { it.isNotBlank() }.distinct(),
+) {
 
     suspend fun fetchNearbyStudyPlaces(
         lat: Double,
@@ -41,30 +49,78 @@ class PlacesApiService {
         radiusMeters: Int = 5000,
     ): PlacesFetchResult = withContext(Dispatchers.IO) {
         val fallbackSpots = IslamabadStudyData.ISLAMABAD_STUDY_PLACES
-        val query = buildOverpassQuery(lat, lng, category, radiusMeters)
+        val nearCuratedHub = IslamabadStudyData.haversineKm(
+            lat,
+            lng,
+            IslamabadStudyData.DEFAULT_ISB_LAT,
+            IslamabadStudyData.DEFAULT_ISB_LNG,
+        ) <= 50.0
 
+        var networkFailure = false
+
+        // 1. Optional Google Places API (New) when PLACES_API_KEY is supplied via Secrets/.env
+        if (placesApiKey.isNotBlank()) {
+            try {
+                val googleJson = postGooglePlacesNearby(lat, lng, category, radiusMeters, placesApiKey)
+                val googleParsed = parseGooglePlacesResponse(googleJson, lat, lng)
+                if (googleParsed.isNotEmpty()) {
+                    val resultList = if (nearCuratedHub) {
+                        mergePlaces(livePlaces = googleParsed, fallbackPlaces = fallbackSpots)
+                    } else {
+                        googleParsed
+                    }
+                    return@withContext if (googleParsed.size >= 3 || !nearCuratedHub) {
+                        PlacesFetchResult(
+                            places = resultList,
+                            source = PlacesSource.LIVE_API,
+                            noticeMessage = "Live Places API · Found ${googleParsed.size} nearby study venues",
+                        )
+                    } else {
+                        PlacesFetchResult(
+                            places = resultList,
+                            source = PlacesSource.BLENDED_FALLBACK,
+                            noticeMessage = "Showing curated nearby spots + ${googleParsed.size} live venues",
+                        )
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                networkFailure = true
+                logWarn("Google Places API network error (${e.javaClass.simpleName}); trying Overpass fallback.")
+            } catch (e: Exception) {
+                logWarn("Google Places API request failed (${e.javaClass.simpleName}); trying Overpass fallback.")
+            }
+        }
+
+        // 2. OpenStreetMap Overpass Places API (no API key required)
+        val query = buildOverpassQuery(lat, lng, category, radiusMeters)
         var lastError: Exception? = null
-        for (endpoint in OVERPASS_ENDPOINTS) {
+        for (endpoint in overpassEndpoints) {
             try {
                 val rawResponse = postOverpassQuery(endpoint, query)
                 val trimmed = rawResponse.trimStart()
                 if (!trimmed.startsWith("{")) {
-                    Log.w(TAG, "Places API returned non-JSON response from $endpoint; falling back cleanly.")
+                    logWarn("Places API returned non-JSON payload; falling back cleanly.")
                     lastError = IllegalStateException("non_json_response")
                     continue
                 }
                 val parsed = parseOverpassResponse(trimmed, lat, lng)
                 if (parsed.isNotEmpty()) {
-                    val blended = mergePlaces(livePlaces = parsed, fallbackPlaces = fallbackSpots)
-                    return@withContext if (parsed.size >= 4) {
+                    val merged = if (nearCuratedHub) {
+                        mergePlaces(livePlaces = parsed, fallbackPlaces = fallbackSpots)
+                    } else {
+                        parsed
+                    }
+                    return@withContext if (parsed.size >= 4 || !nearCuratedHub) {
                         PlacesFetchResult(
-                            places = blended,
+                            places = merged,
                             source = PlacesSource.LIVE_API,
                             noticeMessage = "Live Places API · Found ${parsed.size} nearby study venues",
                         )
                     } else {
                         PlacesFetchResult(
-                            places = blended,
+                            places = merged,
                             source = PlacesSource.BLENDED_FALLBACK,
                             noticeMessage = "Showing curated nearby spots + ${parsed.size} live venues",
                         )
@@ -73,25 +129,167 @@ class PlacesApiService {
                     return@withContext PlacesFetchResult(
                         places = fallbackSpots,
                         source = PlacesSource.CACHED_FALLBACK,
-                        noticeMessage = "Showing curated nearby spots",
+                        noticeMessage = "No live venues returned in radius · Showing curated study spots",
                     )
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: IOException) {
+                networkFailure = true
+                logWarn("Places API network error (${e.javaClass.simpleName})")
+                lastError = e
             } catch (e: Exception) {
-                Log.w(TAG, "Places API request failed on $endpoint: ${e.message}")
+                logWarn("Places API request failed (${e.javaClass.simpleName})")
                 lastError = e
             }
         }
 
         if (lastError != null) {
-            Log.i(TAG, "Using curated fallback study spots (${lastError.javaClass.simpleName})")
+            logInfo("Using fallback study spots (${lastError.javaClass.simpleName})")
         }
         PlacesFetchResult(
             places = fallbackSpots,
-            source = PlacesSource.CACHED_FALLBACK,
-            noticeMessage = "Showing curated nearby spots",
+            source = if (networkFailure) PlacesSource.OFFLINE_CACHE else PlacesSource.CACHED_FALLBACK,
+            noticeMessage = if (networkFailure) {
+                "Offline or Places API unreachable · Showing cached Abbottabad spots"
+            } else {
+                "Places API unavailable · Showing curated nearby spots"
+            },
         )
+    }
+
+    private fun postGooglePlacesNearby(
+        lat: Double,
+        lng: Double,
+        category: PlaceCategory?,
+        radiusMeters: Int,
+        apiKey: String,
+    ): String {
+        val types = when (category) {
+            PlaceCategory.LIBRARY -> listOf("library")
+            PlaceCategory.CAFE -> listOf("cafe", "coffee_shop")
+            PlaceCategory.CENTRE -> listOf("university", "community_center")
+            null -> listOf("library", "cafe", "university")
+        }
+        val requestBody = JSONObject().apply {
+            put("includedTypes", JSONArray(types))
+            put("maxResultCount", 12)
+            put(
+                "locationRestriction",
+                JSONObject().put(
+                    "circle",
+                    JSONObject()
+                        .put("center", JSONObject().put("latitude", lat).put("longitude", lng))
+                        .put("radius", radiusMeters.coerceIn(500, 50_000).toDouble()),
+                ),
+            )
+        }.toString()
+
+        val conn = (URL(GOOGLE_PLACES_NEARBY_URL).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+            setRequestProperty("X-Goog-Api-Key", apiKey)
+            setRequestProperty(
+                "X-Goog-FieldMask",
+                "places.id,places.displayName,places.shortFormattedAddress,places.formattedAddress," +
+                    "places.location,places.rating,places.userRatingCount,places.currentOpeningHours.openNow,places.types",
+            )
+        }
+        try {
+            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
+                writer.write(requestBody)
+                writer.flush()
+            }
+            val code = conn.responseCode
+            if (code == 429) throw IllegalStateException("rate_limit")
+            if (code !in 200..299) throw IllegalStateException("http_$code")
+            return BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { it.readText() }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    internal fun parseGooglePlacesResponse(
+        rawJson: String,
+        userLat: Double,
+        userLng: Double,
+    ): List<StudyPlace> {
+        val root = JSONObject(rawJson)
+        val places = root.optJSONArray("places") ?: return emptyList()
+        val results = mutableListOf<StudyPlace>()
+        for (i in 0 until places.length()) {
+            val item = places.optJSONObject(i) ?: continue
+            val name = item.optJSONObject("displayName")?.optString("text", "")?.trim().orEmpty()
+            if (name.isBlank()) continue
+            val loc = item.optJSONObject("location") ?: continue
+            val lat = loc.optDouble("latitude", Double.NaN)
+            val lng = loc.optDouble("longitude", Double.NaN)
+            if (lat.isNaN() || lng.isNaN()) continue
+
+            val typesArr = item.optJSONArray("types")
+            val types = buildList {
+                if (typesArr != null) {
+                    for (t in 0 until typesArr.length()) add(typesArr.optString(t))
+                }
+            }
+            val category = when {
+                "library" in types -> PlaceCategory.LIBRARY
+                "cafe" in types || "coffee_shop" in types -> PlaceCategory.CAFE
+                else -> PlaceCategory.CENTRE
+            }
+            val categoryLabel = when (category) {
+                PlaceCategory.LIBRARY -> "Library"
+                PlaceCategory.CENTRE -> "Study Centre"
+                PlaceCategory.CAFE -> "Café"
+            }
+            val address = item.optString("shortFormattedAddress", "").trim()
+                .ifEmpty { item.optString("formattedAddress", "").trim() }
+                .ifEmpty { String.format(Locale.US, "Near %.4f, %.4f", lat, lng) }
+            val sector = address.split(",").firstOrNull()?.trim().orEmpty().ifEmpty { categoryLabel }
+            val rating = item.optDouble("rating", 0.0).let { if (it.isNaN()) 0.0 else it.coerceIn(0.0, 5.0) }
+            val reviewCount = item.optInt("userRatingCount", 0).coerceAtLeast(0)
+            val openNow = item.optJSONObject("currentOpeningHours")?.optBoolean("openNow", true) ?: true
+            val distKm = IslamabadStudyData.haversineKm(userLat, userLng, lat, lng)
+            val dLatNorm = ((0.5 - (lat - userLat) * 8.0).toFloat()).coerceIn(0.14f, 0.84f)
+            val dLngNorm = ((0.5 + (lng - userLng) * 8.0).toFloat()).coerceIn(0.14f, 0.84f)
+
+            results += StudyPlace(
+                id = ValidationRules.sanitizeId("gp_${item.optString("id", i.toString())}"),
+                name = name.take(120),
+                sector = sector.take(80),
+                address = address.take(140),
+                category = category,
+                categoryLabel = categoryLabel,
+                lat = lat,
+                lng = lng,
+                defaultDistanceKm = distKm,
+                rating = rating,
+                reviewCount = reviewCount,
+                amenities = when (category) {
+                    PlaceCategory.LIBRARY -> "Wi-Fi · Outlets · Quiet"
+                    PlaceCategory.CENTRE -> "Study Seating · Outlets"
+                    PlaceCategory.CAFE -> "Wi-Fi · Seating"
+                },
+                hasWifi = category != PlaceCategory.CENTRE,
+                hasPowerOutlets = true,
+                isQuiet = category == PlaceCategory.LIBRARY,
+                isOpenNow = openNow,
+                highlight = if (category == PlaceCategory.LIBRARY) "Quiet Study" else categoryLabel,
+                openUntil = if (openNow) "Open Now" else "Closed",
+                imageRes = when (category) {
+                    PlaceCategory.CAFE -> R.drawable.place_cactus_coffee
+                    PlaceCategory.CENTRE -> R.drawable.place_jalal_baba
+                    PlaceCategory.LIBRARY -> R.drawable.place_comsats_library
+                },
+                pinTopFraction = dLatNorm,
+                pinLeftFraction = dLngNorm,
+                isFromLiveApi = true,
+            )
+        }
+        return results
     }
 
     private fun buildOverpassQuery(
@@ -145,10 +343,10 @@ class PlacesApiService {
 
             val code = conn.responseCode
             if (code == 429) {
-                throw IllegalStateException("rate limit reached")
+                throw IllegalStateException("rate_limit")
             }
             if (code !in 200..299) {
-                throw IllegalStateException("HTTP $code")
+                throw IllegalStateException("http_$code")
             }
 
             return BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { reader ->
@@ -260,10 +458,11 @@ class PlacesApiService {
                 else -> categoryLabel
             }
 
-            // Deterministic baseline rating when OSM lacks user ratings
-            val hashOffset = (abs(osmId % 6).toDouble()) * 0.1
-            val rating = (4.2 + hashOffset).coerceIn(4.0, 4.9)
-            val reviewCount = 18 + abs((osmId % 45).toInt())
+            // Use only real ratings when present in tags; never fabricate synthetic ratings or review counts
+            val rating = tags.optString("rating", "").trim().toDoubleOrNull()?.coerceIn(1.0, 5.0)
+                ?: tags.optString("stars", "").trim().toDoubleOrNull()?.coerceIn(1.0, 5.0)
+                ?: 0.0
+            val reviewCount = 0
 
             val distKm = IslamabadStudyData.haversineKm(userLat, userLng, lat, lng)
             val dLatNorm = ((0.5 - (lat - userLat) * 8.0).toFloat()).coerceIn(0.14f, 0.84f)
@@ -323,13 +522,26 @@ class PlacesApiService {
         return merged
     }
 
+    private fun logWarn(message: String) {
+        try {
+            Log.w(TAG, message)
+        } catch (_: Throwable) {
+            // Ignored in pure JVM unit tests
+        }
+    }
+
+    private fun logInfo(message: String) {
+        try {
+            Log.i(TAG, message)
+        } catch (_: Throwable) {
+            // Ignored in pure JVM unit tests
+        }
+    }
+
     companion object {
         private const val TAG = "PlacesApiService"
         private const val CONNECT_TIMEOUT_MS = 6500
         private const val READ_TIMEOUT_MS = 8500
-        private val OVERPASS_ENDPOINTS = listOf(
-            "https://overpass-api.de/api/interpreter",
-            "https://overpass.kumi.systems/api/interpreter",
-        )
+        private const val GOOGLE_PLACES_NEARBY_URL = "https://places.googleapis.com/v1/places:searchNearby"
     }
 }

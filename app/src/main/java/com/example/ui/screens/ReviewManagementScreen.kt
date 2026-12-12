@@ -279,9 +279,8 @@ fun ReviewManagementScreen(
                     filtered.forEach { rev ->
                         val place = placeLookup[rev.placeId]
                         val placeTitle = place?.name ?: rev.placeId.replace("-", " ")
-                        val timeText = rev.seededTimeLabel
-                            ?: rev.createdAt?.toDate()?.let { dateFormatter.format(it) }
-                            ?: "Recent"
+                        val timeText = rev.createdAt?.toDate()?.let { dateFormatter.format(it) }
+                            ?: "Just now"
                         val isOwner = rev.authorUid == currentUserId
 
                         Surface(

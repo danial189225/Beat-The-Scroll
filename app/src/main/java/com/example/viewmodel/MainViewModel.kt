@@ -65,6 +65,7 @@ data class TimerUiState(
     val durationMins: Int = 45,
     val isCustomMode: Boolean = false,
     val customInput: String = "30",
+    val customInputError: String? = null,
     val remainingSeconds: Int = 45 * 60,
     val isRunning: Boolean = false,
     val hasStarted: Boolean = false,
@@ -185,7 +186,7 @@ class MainViewModel(
                     .firstOrNull()
                 if (firestoreError == null && error is CancellationException) throw error
                 val rootError = firestoreError ?: error
-                Log.w(TAG, "Error observing profile", rootError)
+                logWarn("Error observing profile (${rootError.javaClass.simpleName})")
                 emit(UiState.Error(rootError.message ?: "Failed to load profile"))
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), UiState.Loading)
@@ -204,7 +205,7 @@ class MainViewModel(
                     .firstOrNull()
                 if (firestoreError == null && error is CancellationException) throw error
                 val rootError = firestoreError ?: error
-                Log.w(TAG, "Error observing sessions", rootError)
+                logWarn("Error observing sessions (${rootError.javaClass.simpleName})")
                 emit(UiState.Error(rootError.message ?: "Failed to load focus sessions"))
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), UiState.Loading)
@@ -226,7 +227,7 @@ class MainViewModel(
                             .firstOrNull()
                         if (firestoreError == null && error is CancellationException) throw error
                         val rootError = firestoreError ?: error
-                        Log.w(TAG, "Error observing subjects", rootError)
+                        logWarn("Error observing subjects (${rootError.javaClass.simpleName})")
                         emit(UiState.Error(rootError.message ?: "Failed to load subjects"))
                     }
             }
@@ -246,7 +247,7 @@ class MainViewModel(
                     .firstOrNull()
                 if (firestoreError == null && error is CancellationException) throw error
                 val rootError = firestoreError ?: error
-                Log.w(TAG, "Error observing favourites", rootError)
+                logWarn("Error observing favourites (${rootError.javaClass.simpleName})")
                 emit(UiState.Error(rootError.message ?: "Failed to load favourites"))
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), UiState.Loading)
@@ -272,7 +273,7 @@ class MainViewModel(
                             .firstOrNull()
                         if (firestoreError == null && error is CancellationException) throw error
                         val rootError = firestoreError ?: error
-                        Log.w(TAG, "Error observing reviews", rootError)
+                        logWarn("Error observing reviews (${rootError.javaClass.simpleName})")
                         emit(UiState.Error(rootError.message ?: "Failed to load reviews"))
                     }
             }
@@ -611,6 +612,11 @@ class MainViewModel(
             onError("Subject name cannot be empty.")
             return
         }
+        val existingSubjects = (subjectsState.value as? UiState.Success)?.data.orEmpty()
+        if (existingSubjects.any { it.name.equals(cleanName, ignoreCase = true) }) {
+            onError("You already have a subject named \"$cleanName\".")
+            return
+        }
         if (isDemoMode) {
             val newSubj = StudySubject(
                 id = ValidationRules.sanitizeId("subj_${System.currentTimeMillis()}"),
@@ -639,6 +645,11 @@ class MainViewModel(
         val cleanName = rawName.trim().take(ValidationRules.MAX_SUBJECT_LEN)
         if (cleanName.isEmpty()) {
             onError("Subject name cannot be empty.")
+            return
+        }
+        val existingSubjects = (subjectsState.value as? UiState.Success)?.data.orEmpty()
+        if (existingSubjects.any { it.id != subjectId && it.name.equals(cleanName, ignoreCase = true) }) {
+            onError("Another subject already uses \"$cleanName\".")
             return
         }
         if (isDemoMode) {
@@ -675,6 +686,7 @@ class MainViewModel(
         _timerState.update {
             it.copy(
                 isCustomMode = false,
+                customInputError = null,
                 durationMins = mins,
                 remainingSeconds = mins * 60,
                 hasStarted = false,
@@ -696,11 +708,21 @@ class MainViewModel(
 
     fun applyCustomDuration(raw: String) {
         val digitsOnly = raw.filter { it.isDigit() }.take(3)
-        _timerState.update { it.copy(customInput = digitsOnly) }
         if (_timerState.value.isFocusLockActive) return
-        val parsed = (digitsOnly.toIntOrNull() ?: 15).coerceIn(5, 180)
+        val parsed = digitsOnly.toIntOrNull()
+        if (parsed == null || parsed !in 5..180) {
+            _timerState.update {
+                it.copy(
+                    customInput = digitsOnly,
+                    customInputError = "Enter a focus duration between 5 and 180 minutes.",
+                )
+            }
+            return
+        }
         _timerState.update {
             it.copy(
+                customInput = digitsOnly,
+                customInputError = null,
                 durationMins = parsed,
                 remainingSeconds = parsed * 60,
                 hasStarted = false,
@@ -717,6 +739,10 @@ class MainViewModel(
     fun toggleTimerRunning() {
         val current = _timerState.value
         if (!current.isRunning) {
+            if (current.isCustomMode && current.customInputError != null) {
+                _errorMessage.value = current.customInputError
+                return
+            }
             if (current.selectedSubjectId.isBlank() || current.selectedSubjectName.isBlank()) {
                 _errorMessage.value = "Please add and select a subject first before starting."
                 return
@@ -816,7 +842,7 @@ class MainViewModel(
         val snapshot = _timerState.value
         // Anti-cheat: prevent duplicate XP claims on the same session token
         if (!claimedSessionTokens.add(snapshot.sessionToken)) {
-            Log.w(TAG, "Blocked duplicate XP claim for token ${snapshot.sessionToken}")
+            logWarn("Blocked duplicate session XP claim")
             return
         }
 
@@ -1196,11 +1222,20 @@ class MainViewModel(
         }
     }
 
-    fun submitReview(placeId: String, rating: Int, comment: String, onDone: () -> Unit) {
+    fun submitReview(
+        placeId: String,
+        rating: Int,
+        comment: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit,
+    ) {
         val currentProfile = (profileState.value as? UiState.Success)?.data ?: _demoProfile.value
         val safePlaceId = ValidationRules.sanitizeId(placeId)
         val cleanComment = comment.trim().take(ValidationRules.MAX_REVIEW_LEN)
-        if (cleanComment.length < ValidationRules.MIN_REVIEW_LEN) return
+        if (cleanComment.length < ValidationRules.MIN_REVIEW_LEN) {
+            onError("Please write at least ${ValidationRules.MIN_REVIEW_LEN} characters before posting.")
+            return
+        }
 
         if (isDemoMode) {
             val rev = PlaceReview(
@@ -1210,13 +1245,13 @@ class MainViewModel(
                 authorName = "${currentProfile.displayName.take(60)} · You",
                 rating = rating.coerceIn(1, 5).toDouble(),
                 comment = cleanComment,
-                seededTimeLabel = "Just now",
+                createdAt = Timestamp.now(),
             )
             _demoReviewsByPlace.update { map ->
                 val existing = map[safePlaceId].orEmpty()
                 map + (safePlaceId to (listOf(rev) + existing))
             }
-            onDone()
+            onSuccess()
             return
         }
 
@@ -1228,9 +1263,11 @@ class MainViewModel(
                 rating = rating,
                 comment = cleanComment,
             ).onSuccess {
-                onDone()
+                onSuccess()
             }.onFailure { err ->
-                _errorMessage.value = err.localizedMessage ?: "Failed to post review"
+                val message = err.localizedMessage ?: "Failed to post review. Check your connection."
+                _errorMessage.value = message
+                onError(message)
             }
         }
     }
@@ -1266,6 +1303,14 @@ class MainViewModel(
         timerJob?.cancel()
         placesFetchJob?.cancel()
         moderationFetchJob?.cancel()
+    }
+
+    private fun logWarn(message: String) {
+        try {
+            Log.w(TAG, message)
+        } catch (_: Throwable) {
+            // Safe in pure JVM unit tests
+        }
     }
 
     companion object {

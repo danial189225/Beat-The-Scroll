@@ -96,6 +96,7 @@ fun NavigationShell(
                         profile = profile,
                         activeStudySpot = activeStudySpot,
                         isDemoMode = isDemoMode,
+                        isFocusLockActive = isFocusLockActive,
                         onSignOut = onSignOut,
                         onOpenAuth = onOpenAuth,
                     )
@@ -196,6 +197,7 @@ private fun DesktopSidebarRail(
     profile: UserProfile,
     activeStudySpot: StudyPlace,
     isDemoMode: Boolean,
+    isFocusLockActive: Boolean,
     onSignOut: () -> Unit,
     onOpenAuth: () -> Unit,
 ) {
@@ -217,13 +219,14 @@ private fun DesktopSidebarRail(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 AppTab.entries.forEach { tab ->
                     val selected = activeTab == tab
+                    val lockedOut = isFocusLockActive && tab != AppTab.TIMER
                     NavigationDrawerItem(
                         selected = selected,
                         onClick = { onSelectTab(tab) },
                         icon = {
                             Icon(
-                                imageVector = tabIcon(tab, selected),
-                                contentDescription = null,
+                                imageVector = if (lockedOut) Icons.Filled.Lock else tabIcon(tab, selected),
+                                contentDescription = if (lockedOut) "${tab.label} (Locked)" else null,
                             )
                         },
                         label = {
@@ -238,8 +241,16 @@ private fun DesktopSidebarRail(
                             selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             unselectedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedIconColor = if (lockedOut) {
+                                MaterialTheme.colorScheme.outline
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            unselectedTextColor = if (lockedOut) {
+                                MaterialTheme.colorScheme.outline
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                         ),
                         modifier = Modifier.testTag("rail_${tab.route}"),
                     )
@@ -287,7 +298,11 @@ private fun DesktopSidebarRail(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "${profile.xp} XP · Level ${profile.level}",
+                    text = if (isDemoMode) {
+                        "Demo Mode (Local Only) · ${profile.xp} XP"
+                    } else {
+                        "${profile.xp} XP · Level ${profile.level}"
+                    },
                     fontFamily = ChivoMonoFontFamily,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,

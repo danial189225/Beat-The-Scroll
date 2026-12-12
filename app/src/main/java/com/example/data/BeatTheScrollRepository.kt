@@ -17,6 +17,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -133,13 +134,14 @@ class BeatTheScrollRepository(
         val path = "users/$uid/sessions"
         emitAll(
             db.collection("users").document(uid).collection("sessions")
-                .limit(20)
+                .orderBy("completedAt", Query.Direction.DESCENDING)
+                .limit(50)
                 .snapshots()
                 .map { snapshot ->
                     snapshot.toObjects(
                         FocusSession::class.java,
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
-                    ).sortedByDescending { it.completedAt ?: Timestamp(0, 0) }
+                    )
                 }
                 .catch { error ->
                     val firestoreError = generateSequence(error) { it.cause }
@@ -161,13 +163,14 @@ class BeatTheScrollRepository(
         val path = "users/$uid/subjects"
         emitAll(
             db.collection("users").document(uid).collection("subjects")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
                 .limit(50)
                 .snapshots()
                 .map { snapshot ->
                     snapshot.toObjects(
                         StudySubject::class.java,
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
-                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                    )
                 }
                 .catch { error ->
                     val firestoreError = generateSequence(error) { it.cause }
@@ -282,13 +285,14 @@ class BeatTheScrollRepository(
         val path = "places/$safePlaceId/reviews"
         emitAll(
             db.collection("places").document(safePlaceId).collection("reviews")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
                 .limit(30)
                 .snapshots()
                 .map { snapshot ->
                     snapshot.toObjects(
                         PlaceReview::class.java,
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
-                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                    )
                 }
                 .catch { error ->
                     val firestoreError = generateSequence(error) { it.cause }

@@ -177,7 +177,11 @@ object IslamabadStudyData {
      */
     fun computeSuggestionScore(place: StudyPlace, distanceKm: Double): SuggestionMetrics {
         val proximityPts = 40.0 * exp(-distanceKm.coerceAtLeast(0.0) / 4.5)
-        val ratingPts = (place.rating.coerceIn(0.0, 5.0) / 5.0) * 25.0
+        val ratingPts = if (place.rating > 0.0) {
+            (place.rating.coerceIn(0.0, 5.0) / 5.0) * 25.0
+        } else {
+            18.0
+        }
         val openPts = if (place.isOpenNow) 15.0 else 0.0
         val amenityPts = (if (place.hasWifi) 7.0 else 0.0) +
             (if (place.hasPowerOutlets) 7.0 else 0.0) +
@@ -224,7 +228,7 @@ object IslamabadStudyData {
             lng = DEFAULT_ISB_LNG,
             defaultDistanceKm = fav.distanceKm,
             rating = fav.rating,
-            reviewCount = 24,
+            reviewCount = 0,
             amenities = "Power Outlets · ${fav.highlight}",
             hasWifi = category != PlaceCategory.CENTRE,
             hasPowerOutlets = true,
@@ -272,6 +276,15 @@ object IslamabadStudyData {
             nextTodayFocusMins = nextTodayMins,
             nextStreakDays = nextStreakDays,
         )
+    }
+
+    fun effectiveTodayFocusMins(
+        profile: UserProfile,
+        nowMillis: Long = System.currentTimeMillis(),
+    ): Int {
+        val lastUpdated = profile.updatedAt?.toDate() ?: return profile.todayFocusMins.coerceAtLeast(0)
+        val dayDiff = calendarDayDiff(lastUpdated, Date(nowMillis))
+        return if (dayDiff == 0L) profile.todayFocusMins.coerceAtLeast(0) else 0
     }
 
     private fun calendarDayDiff(fromDate: Date, toDate: Date): Long {

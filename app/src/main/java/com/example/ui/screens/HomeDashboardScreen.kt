@@ -152,9 +152,17 @@ fun HomeDashboardScreen(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "$weekday · Abbottabad",
+                                text = if (isDemoMode) {
+                                    "$weekday · Demo Mode (Local Only)"
+                                } else {
+                                    "$weekday · Abbottabad"
+                                },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (isDemoMode) {
+                                    extendedColors.amber
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                             )
                             Text(
                                 text = "Salam, $firstName",
@@ -364,9 +372,10 @@ private fun DailyGoalCard(
     onJumpToTimer: (Int?) -> Unit,
 ) {
     val goal = profile.dailyGoalMins.coerceAtLeast(1)
-    val progressRatio = (profile.todayFocusMins.toFloat() / goal.toFloat()).coerceIn(0f, 1f)
+    val effectiveTodayMins = IslamabadStudyData.effectiveTodayFocusMins(profile)
+    val progressRatio = (effectiveTodayMins.toFloat() / goal.toFloat()).coerceIn(0f, 1f)
     val progressPct = (progressRatio * 100f).roundToInt()
-    val remainingMins = (goal - profile.todayFocusMins).coerceAtLeast(0)
+    val remainingMins = (goal - effectiveTodayMins).coerceAtLeast(0)
 
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val ringColor = MaterialTheme.colorScheme.tertiary
@@ -395,7 +404,7 @@ private fun DailyGoalCard(
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Text(
-                        text = "${profile.todayFocusMins} / ${profile.dailyGoalMins} mins",
+                        text = "$effectiveTodayMins / ${profile.dailyGoalMins} mins",
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )

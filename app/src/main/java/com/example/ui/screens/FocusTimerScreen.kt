@@ -828,28 +828,47 @@ private fun TimerControlsColumn(
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                border = BorderStroke(
+                    1.dp,
+                    if (timerState.customInputError != null) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.outlineVariant,
+                ),
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = "Custom Minutes (5–180)",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    OutlinedTextField(
-                        value = timerState.customInput,
-                        onValueChange = onApplyCustom,
-                        enabled = !timerState.isFocusLockActive,
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.width(96.dp),
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Custom Minutes (5–180)",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        OutlinedTextField(
+                            value = timerState.customInput,
+                            onValueChange = onApplyCustom,
+                            enabled = !timerState.isFocusLockActive,
+                            singleLine = true,
+                            isError = timerState.customInputError != null,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier
+                                .width(96.dp)
+                                .testTag("custom_duration_input"),
+                        )
+                    }
+                    timerState.customInputError?.let { err ->
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
             }
         }
@@ -956,7 +975,8 @@ private fun TimerControlsColumn(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val canStartOrToggle = timerState.isRunning || hasSelectedSubject
+            val customValid = !timerState.isCustomMode || timerState.customInputError == null
+            val canStartOrToggle = timerState.isRunning || (hasSelectedSubject && customValid)
             Button(
                 onClick = onToggleRunning,
                 enabled = canStartOrToggle,

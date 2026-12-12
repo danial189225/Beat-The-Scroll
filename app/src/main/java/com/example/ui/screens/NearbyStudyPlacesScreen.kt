@@ -116,7 +116,6 @@ fun NearbyStudyPlacesScreen(
     onToggleWifi: () -> Unit,
     onToggleOutlets: () -> Unit,
     onToggleQuiet: () -> Unit,
-    onSelectViewState: (PlacesViewState) -> Unit,
     onSetLocating: (Boolean) -> Unit,
     onLocationResolved: (Double, Double, String) -> Unit,
     onLocationDenied: (String, Boolean) -> Unit,
@@ -426,13 +425,22 @@ fun NearbyStudyPlacesScreen(
                 }
             }
 
-            // Places API / Curated Directory Notice Chip
+            // Places API / Offline Fallback / Curated Directory Notice Chip
             placesState.placesApiNotice?.let { notice ->
+                val isOfflineCache = placesState.placesSource == PlacesSource.OFFLINE_CACHE
                 val isCurated = placesState.placesSource != PlacesSource.LIVE_API
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    color = if (isOfflineCache) {
+                        extendedColors.amberContainer.copy(alpha = 0.45f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLow
+                    },
+                    border = BorderStroke(
+                        1.dp,
+                        if (isOfflineCache) extendedColors.amber.copy(alpha = 0.55f)
+                        else MaterialTheme.colorScheme.outlineVariant,
+                    ),
                 ) {
                     Row(
                         modifier = Modifier
@@ -441,18 +449,31 @@ fun NearbyStudyPlacesScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = notice,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isCurated) {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            } else {
-                                MaterialTheme.colorScheme.tertiary
-                            },
+                        Row(
                             modifier = Modifier.weight(1f),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (isOfflineCache) {
+                                Icon(
+                                    imageVector = Icons.Filled.CloudOff,
+                                    contentDescription = null,
+                                    tint = extendedColors.amber,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                            Text(
+                                text = notice,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = when {
+                                    isOfflineCache -> extendedColors.onAmberContainer
+                                    isCurated -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    else -> MaterialTheme.colorScheme.tertiary
+                                },
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         TextButton(
                             onClick = onRefreshPlaces,
                             modifier = Modifier.heightIn(min = 40.dp),
@@ -554,56 +575,7 @@ fun NearbyStudyPlacesScreen(
                 )
             }
 
-            // View State Switcher
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "State:",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.padding(end = 4.dp),
-                )
-                PlacesViewState.entries.forEach { st ->
-                    val active = placesState.viewState == st
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (active) {
-                            MaterialTheme.colorScheme.surfaceContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        },
-                        border = if (active) {
-                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                        } else null,
-                        modifier = Modifier
-                            .heightIn(min = 38.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { onSelectViewState(st) },
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = st.label,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (active) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-
-            // State Panels
+            // State Panels driven by live GPS/API/filter results
             when {
                 isLoading -> {
                     Surface(
@@ -788,17 +760,14 @@ fun NearbyStudyPlacesScreen(
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Button(
-                                    onClick = {
-                                        onSelectViewState(PlacesViewState.NORMAL)
-                                        onRefreshPlaces()
-                                    },
+                                    onClick = onRefreshPlaces,
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.heightIn(min = 48.dp),
                                 ) {
                                     Text("Retry API", style = MaterialTheme.typography.labelLarge)
                                 }
                                 OutlinedButton(
-                                    onClick = { onSelectViewState(PlacesViewState.NORMAL) },
+                                    onClick = onResetFilters,
                                     shape = RoundedCornerShape(12.dp),
                                     colors = ButtonDefaults.outlinedButtonColors(
                                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

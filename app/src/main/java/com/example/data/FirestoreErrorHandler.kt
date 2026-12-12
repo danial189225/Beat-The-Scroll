@@ -36,26 +36,27 @@ fun handleFirestoreError(
     val providerInfoList = currentUser?.providerData?.map { provider ->
         JSONObject().apply {
             put("providerId", provider.providerId)
-            put("email", provider.email)
+            put("hasEmail", !provider.email.isNullOrBlank())
         }
     } ?: emptyList()
 
     val authInfoJson = JSONObject().apply {
-        put("userId", currentUser?.uid)
-        put("email", currentUser?.email)
+        put("hasUser", currentUser != null)
+        put("email", if (currentUser?.email.isNullOrBlank()) null else "[redacted]")
         put("emailVerified", currentUser?.isEmailVerified)
         put("tenantId", currentUser?.tenantId)
         put("providerInfo", JSONArray(providerInfoList))
     }
 
     val errorInfoJson = JSONObject().apply {
-        put("error", rootError.message ?: rootError.toString())
+        put("errorType", rootError.javaClass.simpleName)
+        put("error", rootError.message ?: rootError.javaClass.simpleName)
         put("operationType", operationType.value)
         put("path", path)
         put("authInfo", authInfoJson)
     }
 
     val jsonString = errorInfoJson.toString()
-    Log.e("FirestoreError", "Firestore Error: $jsonString")
+    Log.e("FirestoreError", "Firestore operation failed (${operationType.value}) [${rootError.javaClass.simpleName}]")
     return jsonString
 }

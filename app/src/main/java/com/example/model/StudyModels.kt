@@ -155,7 +155,6 @@ data class PlaceReview(
     val rating: Double = 5.0,
     val comment: String = "",
     @ServerTimestamp val createdAt: Timestamp? = null,
-    val seededTimeLabel: String? = null,
 )
 
 data class BadgeCatalogItem(

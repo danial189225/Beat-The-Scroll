@@ -331,7 +331,8 @@ private fun DailyGoalSettingsCard(
     onUpdateDailyGoal: (Int) -> Unit,
 ) {
     val safeGoal = profile.dailyGoalMins.coerceAtLeast(15)
-    val ratio = (profile.todayFocusMins.toFloat() / safeGoal.toFloat()).coerceIn(0f, 1f)
+    val effectiveTodayMins = IslamabadStudyData.effectiveTodayFocusMins(profile)
+    val ratio = (effectiveTodayMins.toFloat() / safeGoal.toFloat()).coerceIn(0f, 1f)
     val pct = (ratio * 100f).roundToInt()
 
     Surface(
@@ -355,7 +356,7 @@ private fun DailyGoalSettingsCard(
                         color = MaterialTheme.colorScheme.tertiary,
                     )
                     Text(
-                        text = "${profile.todayFocusMins} / $safeGoal mins ($pct%)",
+                        text = "$effectiveTodayMins / $safeGoal mins ($pct%)",
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )

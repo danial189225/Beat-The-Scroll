@@ -405,7 +405,6 @@ private fun AuthenticatedWorkspace(
                             onToggleWifi = viewModel::toggleWifiFilter,
                             onToggleOutlets = viewModel::toggleOutletsFilter,
                             onToggleQuiet = viewModel::toggleQuietFilter,
-                            onSelectViewState = viewModel::setPlacesViewState,
                             onSetLocating = viewModel::setLocating,
                             onLocationResolved = viewModel::updateUserLocation,
                             onLocationDenied = viewModel::setLocationDenied,
@@ -627,7 +626,7 @@ private fun engageSystemLockTask(activity: Activity?) {
             activity.startLockTask()
         }
     } catch (e: Exception) {
-        Log.w("FocusLock", "Screen pinning startLockTask unavailable: ${e.message}")
+        Log.w("FocusLock", "Screen pinning startLockTask unavailable (${e.javaClass.simpleName})")
     }
 }
 
@@ -639,6 +638,6 @@ private fun releaseSystemLockTask(activity: Activity?) {
             activity.stopLockTask()
         }
     } catch (e: Exception) {
-        Log.w("FocusLock", "Screen pinning stopLockTask warning: ${e.message}")
+        Log.w("FocusLock", "Screen pinning stopLockTask warning (${e.javaClass.simpleName})")
     }
 }

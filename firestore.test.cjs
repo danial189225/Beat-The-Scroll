@@ -20,17 +20,17 @@ function validProfile(uid) {
   const now = new Date(Date.now() - 1000);
   return {
     uid,
-    displayName: "Hamza Tariq",
-    email: "hamza.tariq@seecs.edu.pk",
-    xp: 1420,
-    streakDays: 12,
-    level: 7,
-    levelTitle: "Focus Scholar",
+    displayName: "Test Student",
+    email: "alice@example.com",
+    xp: 0,
+    streakDays: 0,
+    level: 1,
+    levelTitle: "Focus Initiate",
     dailyGoalMins: 120,
-    todayFocusMins: 95,
+    todayFocusMins: 0,
     challengeAccepted: false,
     challengeCompleted: false,
-    badges: ["deep-worker", "scroll-beater"],
+    badges: [],
     createdAt: now,
     updatedAt: now,
   };
@@ -67,7 +67,7 @@ test("Unauthenticated user cannot read or write user profiles, sessions, favouri
     unauthDb.collection("users").doc(ALICE_UID).set(validProfile(ALICE_UID))
   );
   await assertFails(
-    unauthDb.collection("places").doc("nust-central-library").collection("reviews").get()
+    unauthDb.collection("places").doc("comsats-abbottabad-library").collection("reviews").get()
   );
 });
 
@@ -82,8 +82,8 @@ test("Owner can create and partially update profile while preserving immutable f
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).update({
       challengeAccepted: true,
-      xp: 1474,
-      todayFocusMins: 140,
+      xp: 54,
+      todayFocusMins: 45,
       updatedAt: new Date(Date.now() - 500),
     })
   );
@@ -192,14 +192,14 @@ test("Kotlin-aligned FocusSession and FavouritePlace payloads succeed for owner 
       .collection("users")
       .doc(ALICE_UID)
       .collection("favourites")
-      .doc("nust-central-library")
+      .doc("comsats-abbottabad-library")
       .set({
         userId: ALICE_UID,
-        placeId: "nust-central-library",
-        placeName: "NUST Central Library",
-        sector: "Sector H-12",
+        placeId: "comsats-abbottabad-library",
+        placeName: "COMSATS Central Library",
+        sector: "Tobe Camp",
         category: "library",
-        rating: 4.8,
+        rating: 4.9,
         distanceKm: 0.8,
         highlight: "Quiet",
         savedAt: new Date(Date.now() - 1000),
@@ -210,7 +210,7 @@ test("Kotlin-aligned FocusSession and FavouritePlace payloads succeed for owner 
       .collection("users")
       .doc(ALICE_UID)
       .collection("favourites")
-      .doc("nust-central-library")
+      .doc("comsats-abbottabad-library")
       .delete()
   );
 });
@@ -218,7 +218,7 @@ test("Kotlin-aligned FocusSession and FavouritePlace payloads succeed for owner 
 test("Place reviews enforce authorUid ownership, length bounds, and rating range", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
-  const placeRef = aliceDb.collection("places").doc("nust-central-library").collection("reviews");
+  const placeRef = aliceDb.collection("places").doc("comsats-abbottabad-library").collection("reviews");
 
   // Listing empty reviews succeeds
   await assertSucceeds(placeRef.limit(30).get());
@@ -226,9 +226,9 @@ test("Place reviews enforce authorUid ownership, length bounds, and rating range
   // Valid review
   await assertSucceeds(
     placeRef.doc("rev_1").set({
-      placeId: "nust-central-library",
+      placeId: "comsats-abbottabad-library",
       authorUid: ALICE_UID,
-      authorName: "Hamza Tariq · You",
+      authorName: "Test Student · You",
       rating: 5,
       comment: "Super quiet second floor with fast Wi-Fi and plenty of sockets.",
       createdAt: new Date(Date.now() - 1000),
@@ -238,9 +238,9 @@ test("Place reviews enforce authorUid ownership, length bounds, and rating range
   // Reject too-short comment (< 10 chars)
   await assertFails(
     placeRef.doc("rev_short").set({
-      placeId: "nust-central-library",
+      placeId: "comsats-abbottabad-library",
       authorUid: ALICE_UID,
-      authorName: "Hamza",
+      authorName: "Alice",
       rating: 5,
       comment: "Nice",
       createdAt: new Date(Date.now() - 1000),
@@ -250,9 +250,9 @@ test("Place reviews enforce authorUid ownership, length bounds, and rating range
   // Reject out-of-range rating
   await assertFails(
     placeRef.doc("rev_bad_rating").set({
-      placeId: "nust-central-library",
+      placeId: "comsats-abbottabad-library",
       authorUid: ALICE_UID,
-      authorName: "Hamza",
+      authorName: "Alice",
       rating: 6,
       comment: "Great place for late night studying during finals.",
       createdAt: new Date(Date.now() - 1000),
@@ -261,8 +261,8 @@ test("Place reviews enforce authorUid ownership, length bounds, and rating range
 
   // Reject spoofing authorUid
   await assertFails(
-    bobDb.collection("places").doc("nust-central-library").collection("reviews").doc("rev_spoof").set({
-      placeId: "nust-central-library",
+    bobDb.collection("places").doc("comsats-abbottabad-library").collection("reviews").doc("rev_spoof").set({
+      placeId: "comsats-abbottabad-library",
       authorUid: ALICE_UID,
       authorName: "Fake Alice",
       rating: 4,
@@ -273,7 +273,7 @@ test("Place reviews enforce authorUid ownership, length bounds, and rating range
 
   // Bob cannot delete Alice's review; Alice can
   await assertFails(
-    bobDb.collection("places").doc("nust-central-library").collection("reviews").doc("rev_1").delete()
+    bobDb.collection("places").doc("comsats-abbottabad-library").collection("reviews").doc("rev_1").delete()
   );
   await assertSucceeds(placeRef.doc("rev_1").delete());
 });
