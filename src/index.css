@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@theme {
+  --color-slate-navy-deep: #0B101B;
+  --color-slate-navy: #121A2B;
+  --color-electric-cyan: #22D3EE;
+  --color-vibrant-indigo: #3B82F6;
+  --color-emerald-accent: #10B981;
+  --color-amber-accent: #F59E0B;
+
+  --color-dark-primary: #22D3EE;
+  --color-dark-on-primary: #00363E;
+  --color-dark-primary-container: #004E5A;
+  --color-dark-on-primary-container: #A2EEFF;
+
+  --color-dark-secondary: #3B82F6;
+  --color-dark-on-secondary: #1E1E1E;
+  --color-dark-secondary-container: #002E6A;
+  --color-dark-on-secondary-container: #D8E2FF;
+
+  --color-dark-tertiary: #10B981;
+  --color-dark-on-tertiary: #002113;
+  --color-dark-tertiary-container: #005236;
+  --color-dark-on-tertiary-container: #6FFBBE;
+
+  --color-dark-amber: #F59E0B;
+  --color-dark-on-amber: #2A1700;
+  --color-dark-amber-container: #472A00;
+  --color-dark-on-amber-container: #FFDDB8;
+
+  --color-dark-error: #FFB4AB;
+  --color-dark-on-error: #690005;
+  --color-dark-error-container: #93000A;
+  --color-dark-on-error-container: #FFDAD6;
+
+  --color-dark-background: #0B101B;
+  --color-dark-on-background: #DBE2FA;
+  --color-dark-surface: #0B101B;
+  --color-dark-surface-dim: #060E1E;
+  --color-dark-surface-bright: #2D3547;
+  --color-dark-surface-container-lowest: #060E1E;
+  --color-dark-surface-container-low: #121A2B;
+  --color-dark-surface-container: #171F31;
+  --color-dark-surface-container-high: #222A3C;
+  --color-dark-surface-container-highest: #2D3547;
+  --color-dark-on-surface: #DBE2FA;
+  --color-dark-surface-variant: #3C494C;
+  --color-dark-on-surface-variant: #BBC9CD;
+  --color-dark-outline: #859397;
+  --color-dark-outline-variant: #283042;
+
+  --font-display: "Hubot Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-headline: "Hubot Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-title: "Commissioner", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Commissioner", ui-sans-serif, system-ui, sans-serif;
+  --font-label: "Commissioner", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Chivo Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

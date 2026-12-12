@@ -1,0 +1,10 @@
+{
+  "name": "BEAT THE SCROLL",
+  "description": "Break the scrolling habit and reclaim your study time with an anti-scroll focus timer, XP streaks, and nearby Islamabad study spots.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

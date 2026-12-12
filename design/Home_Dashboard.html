@@ -1,0 +1,305 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home Dashboard — BEAT THE SCROLL</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="53fcb1f093c5dd20===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'slate-navy-deep': '#0B101B',
+        'slate-navy': '#121A2B',
+        'electric-cyan': '#22D3EE',
+        'vibrant-indigo': '#3B82F6',
+        'emerald-accent': '#10B981',
+        'amber-accent': '#F59E0B',
+        'dark-primary': '#22D3EE',
+        'dark-on-primary': '#00363E',
+        'dark-primary-container': '#004E5A',
+        'dark-on-primary-container': '#A2EEFF',
+        'dark-secondary': '#3B82F6',
+        'dark-on-secondary': '#1E1E1E',
+        'dark-secondary-container': '#002E6A',
+        'dark-on-secondary-container': '#D8E2FF',
+        'dark-tertiary': '#10B981',
+        'dark-on-tertiary': '#002113',
+        'dark-tertiary-container': '#005236',
+        'dark-on-tertiary-container': '#6FFBBE',
+        'dark-amber': '#F59E0B',
+        'dark-on-amber': '#2A1700',
+        'dark-amber-container': '#472A00',
+        'dark-on-amber-container': '#FFDDB8',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0B101B',
+        'dark-on-background': '#DBE2FA',
+        'dark-surface': '#0B101B',
+        'dark-surface-dim': '#060E1E',
+        'dark-surface-bright': '#2D3547',
+        'dark-surface-container-lowest': '#060E1E',
+        'dark-surface-container-low': '#121A2B',
+        'dark-surface-container': '#171F31',
+        'dark-surface-container-high': '#222A3C',
+        'dark-surface-container-highest': '#2D3547',
+        'dark-on-surface': '#DBE2FA',
+        'dark-surface-variant': '#3C494C',
+        'dark-on-surface-variant': '#BBC9CD',
+        'dark-outline': '#859397',
+        'dark-outline-variant': '#283042',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Hubot Sans"', 'sans-serif'],
+        'headline': ['"Hubot Sans"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Chivo Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-display': ['44px', { lineHeight: '48px', letterSpacing: '-1px', fontWeight: '700' }],
+        'mono-display-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@500;600;700&amp;family=Commissioner:wght@400;500;600;700&amp;family=Hubot+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+  <div class="min-h-screen w-full max-w-md mx-auto bg-dark-surface flex flex-col pb-24">
+    <!-- Android Status Bar -->
+    <div class="flex items-center justify-between px-gutter-lg py-gutter-sm bg-dark-surface text-dark-on-surface">
+      <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">9:41</span>
+      <div class="flex items-center gap-gutter-sm text-dark-on-surface">
+        <span class="material-symbols-outlined text-body-md" aria-hidden="true">signal_cellular_alt</span>
+        <span class="material-symbols-outlined text-body-md" aria-hidden="true">wifi</span>
+        <span class="material-symbols-outlined text-body-md" aria-hidden="true">battery_5_bar</span>
+      </div>
+    </div>
+
+    <!-- Top Greeting & Stats Header -->
+    <header class="px-page-margin pt-gutter-sm pb-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBCLaDphudsuzNRYSWtiJxbQfNX1lRZMfbfweaVEeLH6c--JfJumCsmRZBiT0eZO0-kfurBj8Gtm8YOyere6FSa8hDQ1PCoVIFH-gFRZfrUAibbJSLPxWpL35vDVDx4mb73MFZYh-kLdN3dFuWHsnZBEbCmbA2PV3mWFZuvuDvKKiPTU0m4deCrfJfw_rFiusBEPc8sSwt_MwP7J61ZPN6jcSH1sKkTeR_0SIR_dSGVkcSjNn3M3tpg6Q" alt="Hamza Tariq profile photo" class="w-12 h-12 rounded-full object-cover border border-dark-outline-variant" data-stitch-original-src="cc61464e2cca00ae===../../images/avatar_student.jpg">
+          <div>
+            <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Friday · Islamabad</p>
+            <h1 class="font-headline text-headline-lg-mobile text-dark-on-surface" data-design-text-token="headline-lg-mobile">Salam, Hamza</h1>
+          </div>
+        </div>
+        <!-- XP Counter Pill -->
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-dark-surface-container border border-dark-outline-variant">
+          <span class="material-symbols-outlined text-dark-primary text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">bolt</span>
+          <span class="font-mono text-mono-md text-dark-on-surface tabular-nums" data-design-text-token="mono-md">1,420 XP</span>
+        </div>
+      </div>
+
+      <!-- Streak & Level Row -->
+      <div class="flex items-center gap-gutter-sm flex-wrap">
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-dark-amber-container text-dark-on-amber-container">
+          <span class="material-symbols-outlined text-dark-amber text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">local_fire_department</span>
+          <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">12-Day Streak</span>
+        </div>
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-dark-tertiary text-body-lg" aria-hidden="true">verified</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Level 7 · Focus Scholar</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main class="px-page-margin flex flex-col gap-gutter-lg">
+      <!-- Daily Goal Progress Card -->
+      <section aria-label="Daily study goal">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="p-gutter-lg rounded-lg bg-dark-surface-container-low border border-dark-outline-variant flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-dark-primary" data-design-text-token="label-md">TODAY&#39;S FOCUS GOAL</span>
+              <h2 class="font-headline text-headline-md text-dark-on-surface tabular-nums" data-design-text-token="headline-md">95 / 120 mins</h2>
+              <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">25m left to lock your daily streak</p>
+            </div>
+            <!-- Progress Ring -->
+            <div class="relative w-20 h-20 flex items-center justify-center shrink-0">
+              <svg class="w-20 h-20 -rotate-90" viewBox="0 0 80 80" aria-hidden="true">
+                <circle cx="40" cy="40" r="34" stroke="currentColor" stroke-width="7" fill="none" class="text-dark-surface-container-highest"></circle>
+                <circle cx="40" cy="40" r="34" stroke="currentColor" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="44.8" class="text-dark-tertiary"></circle>
+              </svg>
+              <span class="absolute font-mono text-mono-md text-dark-on-surface tabular-nums" data-design-text-token="mono-md">79%</span>
+            </div>
+          </div>
+          <a href="../focus-timer/FocusTimer.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-touch-min px-gutter-lg rounded-md bg-dark-primary text-dark-on-primary font-label text-label-lg transition-colors duration-state-change hover:opacity-90">
+            <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
+            <span data-design-text-token="label-lg">Jump to 25m Timer</span>
+          </a>
+        </article>
+      </section>
+
+      <!-- Quick Action Shortcuts -->
+      <section aria-label="Quick actions" class="grid grid-cols-2 gap-gutter-md">
+        <a href="../focus-timer/FocusTimer.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="p-gutter-lg rounded-lg bg-dark-surface-container-low border border-dark-outline-variant flex flex-col gap-gutter-sm min-h-touch-min hover:bg-dark-surface-container transition-colors duration-state-change">
+          <div class="w-10 h-10 rounded-md bg-dark-primary-container text-dark-on-primary-container flex items-center justify-center">
+            <span class="material-symbols-outlined" aria-hidden="true">timer</span>
+          </div>
+          <div>
+            <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Start Timer</h3>
+            <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Anti-scroll lock</p>
+          </div>
+        </a>
+
+        <a href="../nearby-study-places/NearbyStudyPlaces.html" data-component-id="card-interactive-places" data-component-type="card" data-component-variant="interactive" class="p-gutter-lg rounded-lg bg-dark-surface-container-low border border-dark-outline-variant flex flex-col gap-gutter-sm min-h-touch-min hover:bg-dark-surface-container transition-colors duration-state-change">
+          <div class="w-10 h-10 rounded-md bg-dark-secondary-container text-dark-on-secondary-container flex items-center justify-center">
+            <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
+          </div>
+          <div>
+            <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Study Spots</h3>
+            <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">6 nearby in ISB</p>
+          </div>
+        </a>
+      </section>
+
+      <!-- Daily Challenge Card -->
+      <section aria-label="Daily challenge">
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="p-gutter-lg rounded-lg bg-dark-surface-container-low border border-dark-outline-variant flex flex-col gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-dark-amber" data-design-text-token="label-md">DAILY CHALLENGE</span>
+              <h2 class="font-title text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Zero-Switch Deep Work</h2>
+              <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Finish one 45m block without leaving the app.</p>
+            </div>
+            <span class="shrink-0 px-gutter-md py-gutter-xs rounded-full bg-dark-amber-container text-dark-on-amber-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">+150 XP</span>
+          </header>
+          <footer class="flex items-center justify-between gap-gutter-md">
+            <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">0 / 1 session</span>
+            <button id="challenge-btn" type="button" onclick="acceptChallenge()" class="min-h-touch-min px-gutter-lg rounded-md bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface font-label text-label-lg hover:bg-dark-surface-bright transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Start Challenge</span>
+            </button>
+          </footer>
+        </article>
+      </section>
+
+      <!-- Active Badges Strip -->
+      <section aria-label="Active badges" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Active Badges</h2>
+          <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">3 earned</span>
+        </div>
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <div class="p-gutter-md rounded-md bg-dark-surface-container-low border border-dark-outline-variant flex flex-col items-center text-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-dark-primary text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">psychology</span>
+            <span class="font-label text-label-md text-dark-on-surface" data-design-text-token="label-md">Deep Worker</span>
+            <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">4h+ week</span>
+          </div>
+          <div class="p-gutter-md rounded-md bg-dark-surface-container-low border border-dark-outline-variant flex flex-col items-center text-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-dark-tertiary text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">shield</span>
+            <span class="font-label text-label-md text-dark-on-surface" data-design-text-token="label-md">Scroll Beater</span>
+            <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">12d clean</span>
+          </div>
+          <div class="p-gutter-md rounded-md bg-dark-surface-container-low border border-dark-outline-variant flex flex-col items-center text-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-dark-amber text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">wb_twilight</span>
+            <span class="font-label text-label-md text-dark-on-surface" data-design-text-token="label-md">Early Bird</span>
+            <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Pre-8 AM</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Material 3 Bottom Navigation Bar -->
+    <nav aria-label="Main navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-dark-surface-container-low border-t border-dark-outline-variant z-20 px-gutter-sm py-gutter-xs">
+      <div class="grid grid-cols-4 gap-gutter-xs">
+        <a href="HomeDashboard.html" aria-current="page" class="min-h-touch-min flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-dark-primary">
+          <span class="px-gutter-lg py-gutter-xs rounded-full bg-dark-primary-container text-dark-on-primary-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+        </a>
+        <a href="../focus-timer/FocusTimer.html" class="min-h-touch-min flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-dark-on-surface-variant hover:text-dark-on-surface">
+          <span class="px-gutter-lg py-gutter-xs rounded-full flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">timer</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Timer</span>
+        </a>
+        <a href="../nearby-study-places/NearbyStudyPlaces.html" class="min-h-touch-min flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-dark-on-surface-variant hover:text-dark-on-surface">
+          <span class="px-gutter-lg py-gutter-xs rounded-full flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">explore</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Places</span>
+        </a>
+        <a href="../place-details-reviews/PlaceDetailsReviews.html" class="min-h-touch-min flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-dark-on-surface-variant hover:text-dark-on-surface">
+          <span class="px-gutter-lg py-gutter-xs rounded-full flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bookmark</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Favourites</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    function acceptChallenge() {
+      var btn = document.getElementById('challenge-btn');
+      btn.className = 'min-h-touch-min px-gutter-lg rounded-md bg-dark-tertiary-container text-dark-on-tertiary-container font-label text-label-lg';
+      btn.querySelector('span').textContent = 'Challenge Active';
+    }
+  </script>
+
+
+</body></html>

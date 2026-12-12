@@ -1,0 +1,268 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student profile, XP balance, streak progress, and daily challenge state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "xp": {
+          "type": "number"
+        },
+        "streakDays": {
+          "type": "number"
+        },
+        "level": {
+          "type": "number"
+        },
+        "levelTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "dailyGoalMins": {
+          "type": "number"
+        },
+        "todayFocusMins": {
+          "type": "number"
+        },
+        "challengeAccepted": {
+          "type": "boolean"
+        },
+        "challengeCompleted": {
+          "type": "boolean"
+        },
+        "badges": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "xp",
+        "streakDays",
+        "level",
+        "levelTitle",
+        "dailyGoalMins",
+        "todayFocusMins",
+        "challengeAccepted",
+        "challengeCompleted",
+        "badges",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "A focus timer session logged by a student.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "durationMins": {
+          "type": "number"
+        },
+        "placeId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "placeName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "geofenceBonus": {
+          "type": "boolean"
+        },
+        "xpEarned": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "abandoned"]
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "subject",
+        "durationMins",
+        "placeId",
+        "placeName",
+        "geofenceBonus",
+        "xpEarned",
+        "status",
+        "completedAt"
+      ]
+    },
+    "FavouritePlace": {
+      "title": "FavouritePlace",
+      "description": "A study spot bookmarked by a student.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "placeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "placeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "sector": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["library", "centre", "cafe"]
+        },
+        "rating": {
+          "type": "number"
+        },
+        "distanceKm": {
+          "type": "number"
+        },
+        "highlight": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "savedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "placeId",
+        "placeName",
+        "sector",
+        "category",
+        "rating",
+        "distanceKm",
+        "highlight",
+        "savedAt"
+      ]
+    },
+    "PlaceReview": {
+      "title": "PlaceReview",
+      "description": "Student review for an Islamabad study spot (no PII).",
+      "type": "object",
+      "properties": {
+        "placeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "rating": {
+          "type": "number"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "placeId",
+        "authorUid",
+        "authorName",
+        "rating",
+        "comment",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Owner-isolated student profile with PII (email) and XP/streak stats."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/FocusSession"
+      },
+      "description": "Owner-isolated focus timer session history."
+    },
+    "/users/{userId}/favourites/{placeId}": {
+      "schema": {
+        "$ref": "#/entities/FavouritePlace"
+      },
+      "description": "Owner-isolated saved favourite study places."
+    },
+    "/places/{placeId}/reviews/{reviewId}": {
+      "schema": {
+        "$ref": "#/entities/PlaceReview"
+      },
+      "description": "Student reviews scoped to a study spot ID without PII."
+    }
+  }
+}

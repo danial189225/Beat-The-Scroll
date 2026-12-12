@@ -1,0 +1,190 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'xp', 'streakDays', 'level',
+        'levelTitle', 'dailyGoalMins', 'todayFocusMins',
+        'challengeAccepted', 'challengeCompleted', 'badges',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'photoUrl', 'xp', 'streakDays', 'level',
+        'levelTitle', 'dailyGoalMins', 'todayFocusMins',
+        'challengeAccepted', 'challengeCompleted', 'badges',
+        'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+      && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+      && data.xp is number && data.xp >= 0 && data.xp <= 1000000
+      && data.streakDays is number && data.streakDays >= 0 && data.streakDays <= 10000
+      && data.level is number && data.level >= 1 && data.level <= 500
+      && data.levelTitle is string && data.levelTitle.size() >= 1 && data.levelTitle.size() <= 60
+      && data.dailyGoalMins is number && data.dailyGoalMins >= 15 && data.dailyGoalMins <= 480
+      && data.todayFocusMins is number && data.todayFocusMins >= 0 && data.todayFocusMins <= 1440
+      && data.challengeAccepted is bool
+      && data.challengeCompleted is bool
+      && data.badges is list && data.badges.size() <= 10
+      && (data.badges.size() == 0 || (data.badges[0] is string && data.badges[0].size() <= 40))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidFocusSession(data, userId) {
+      return data.keys().hasAll([
+        'userId', 'subject', 'durationMins', 'placeId', 'placeName',
+        'geofenceBonus', 'xpEarned', 'status', 'completedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'subject', 'durationMins', 'placeId', 'placeName',
+        'geofenceBonus', 'xpEarned', 'status', 'completedAt'
+      ])
+      && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+      && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60
+      && data.durationMins is number && data.durationMins >= 1 && data.durationMins <= 180
+      && data.placeId is string && data.placeId.size() <= 128
+      && data.placeName is string && data.placeName.size() <= 120
+      && data.geofenceBonus is bool
+      && data.xpEarned is number && data.xpEarned >= 0 && data.xpEarned <= 500
+      && data.status is string && data.status in ['completed', 'abandoned']
+      && data.completedAt is timestamp;
+    }
+
+    function isValidFavouritePlace(data, userId, placeId) {
+      return data.keys().hasAll([
+        'userId', 'placeId', 'placeName', 'sector', 'category',
+        'rating', 'distanceKm', 'highlight', 'savedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'placeId', 'placeName', 'sector', 'category',
+        'rating', 'distanceKm', 'highlight', 'savedAt'
+      ])
+      && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+      && data.placeId is string && data.placeId == placeId && isValidId(data.placeId)
+      && data.placeName is string && data.placeName.size() >= 1 && data.placeName.size() <= 120
+      && data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 80
+      && data.category is string && data.category in ['library', 'centre', 'cafe']
+      && data.rating is number && data.rating >= 0 && data.rating <= 5
+      && data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 500
+      && data.highlight is string && data.highlight.size() >= 1 && data.highlight.size() <= 80
+      && data.savedAt is timestamp;
+    }
+
+    function isValidPlaceReview(data, placeId) {
+      return data.keys().hasAll([
+        'placeId', 'authorUid', 'authorName', 'rating', 'comment', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'placeId', 'authorUid', 'authorName', 'rating', 'comment', 'createdAt'
+      ])
+      && data.placeId is string && data.placeId == placeId && isValidId(data.placeId)
+      && data.authorUid is string && data.authorUid == request.auth.uid
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+      && data.rating is number && data.rating >= 1 && data.rating <= 5
+      && data.comment is string && data.comment.size() >= 10 && data.comment.size() <= 500
+      && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoUrl', 'xp', 'streakDays', 'level',
+          'levelTitle', 'dailyGoalMins', 'todayFocusMins',
+          'challengeAccepted', 'challengeCompleted', 'badges', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /sessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidFocusSession(incoming(), userId)
+          && incoming().completedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update, delete: if false;
+      }
+
+      match /favourites/{placeId} {
+        allow get: if isValidId(userId) && isValidId(placeId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(placeId)
+          && isOwner(userId)
+          && isValidFavouritePlace(incoming(), userId, placeId)
+          && incoming().savedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(placeId) && isOwner(userId);
+      }
+    }
+
+    match /places/{placeId}/reviews/{reviewId} {
+      allow get: if isSignedIn() && isValidId(placeId) && isValidId(reviewId);
+      allow list: if isSignedIn() && isValidId(placeId) && existing().placeId == placeId;
+      allow create: if isVerified()
+        && isValidId(placeId)
+        && isValidId(reviewId)
+        && isValidPlaceReview(incoming(), placeId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified()
+        && isValidId(placeId)
+        && isValidId(reviewId)
+        && existing().authorUid == request.auth.uid;
+    }
+  }
+}
